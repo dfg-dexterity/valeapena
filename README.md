@@ -39,3 +39,16 @@ npm run build    # produção (dist/)
 Stack: Vite · React 19 · TypeScript · Tailwind CSS v4 · Recharts.
 
 > ⚠️ Ferramenta educacional de comparação. Não é recomendação de investimento, de crédito ou aconselhamento tributário.
+
+## Versão em inglês (`?lang=en`)
+
+A ferramenta é escrita e calcula em português. Com `?lang=en` no endereço (é assim que a página em
+inglês do site a incorpora), a página carrega `public/i18n-en.js`, uma camada que só troca o que aparece na tela:
+textos, números (1.234,56 → 1,234.56), datas (05/01/2027 → 05 Jan 2027) e links do site (→ `/en/…`).
+Sem o parâmetro nada é carregado e nada muda.
+
+- **Texto novo ou alterado na interface**: acrescentar o par no dicionário, no fim de `public/i18n-en.js`
+  (`"texto em português": "text in English"`; `{}` aceita qualquer valor).
+- **Conferir**: abrir com `?lang=en` e ver `DXT_I18N.faltam` no console (o que ficou sem tradução).
+- **Fica em português**: arquivos exportados e dados colados, que seguem o formato brasileiro, e nomes
+  oficiais de séries e títulos.
