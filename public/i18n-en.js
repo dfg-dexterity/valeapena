@@ -17,7 +17,10 @@
  */
 (function () {
   'use strict'
-  if (new URLSearchParams(location.search).get('lang') !== 'en') return
+  // Página do site com a ferramenta embutida no próprio HTML (sem iframe): window.DXT_I18N_RAIZ traz o
+  // seletor do bloco da ferramenta, e só ele é traduzido (o resto da página já está em inglês).
+  var RAIZ = window.DXT_I18N_RAIZ
+  if (!RAIZ && new URLSearchParams(location.search).get('lang') !== 'en') return
 
   var MESES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   var MES_PT = { jan: 0, fev: 1, mar: 2, abr: 3, mai: 4, jun: 5, jul: 6, ago: 7, set: 8, out: 9, nov: 10, dez: 11 }
@@ -44,7 +47,7 @@
         return a + MESES[MES_PT[m.toLowerCase()]] + (sep === '/' ? '/' : ' ') + y
       })
       .replace(/(^|[^\d.,\/A-Za-z_-]|[-−+](?=\d)|R\$|US\$)(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+)(?![\d\/]|[.,]\d)/g, function (_, a, n) { return a + trocar(n) })
-      .replace(/(\d) (mil|mi|bi)(?![A-Za-zÀ-ú])/g, function (_, d, u) { return d + { mil: 'k', mi: 'm', bi: 'bn' }[u] })
+      .replace(/(\d) (mil|mi|bi|tri)(?![A-Za-zÀ-ú])/g, function (_, d, u) { return d + { mil: 'k', mi: 'm', bi: 'bn', tri: 'tn' }[u] })
   }
 
   var ehPT = function (s) {
@@ -165,7 +168,7 @@
     if (!h) return
     var m = /^https?:\/\/(?:www\.)?dexterityit\.com\.br(\/(?!en(?:\/|$)|web\/|blog)[^]*)?$/.exec(h)
     if (m) { a.setAttribute('href', 'https://www.dexterityit.com.br/en' + (m[1] && m[1] !== '/' ? m[1] : '')); return }
-    if (/^(https?:|mailto:|tel:|#|javascript:|data:|blob:)/i.test(h) || /[?&]lang=/.test(h)) return
+    if (RAIZ || /^(https?:|mailto:|tel:|#|javascript:|data:|blob:)/i.test(h) || /[?&]lang=/.test(h)) return
     var p = h.split('#')
     a.setAttribute('href', p[0] + (p[0].indexOf('?') >= 0 ? '&' : '?') + 'lang=en' + (p[1] !== undefined ? '#' + p[1] : ''))
   }
@@ -175,7 +178,7 @@
     var o = history[f]
     history[f] = function (st, tt, url) {
       try {
-        if (url != null) {
+        if (url != null && !RAIZ) {
           var u = new URL(url, location.href)
           if (u.origin === location.origin && !u.searchParams.has('lang')) { u.searchParams.set('lang', 'en'); url = u.pathname + u.search + u.hash }
         }
@@ -220,6 +223,7 @@
     var n
     while ((n = w.nextNode())) n.nodeType === 3 ? texto(n) : elemento(n)
   }
+  function alvo() { return (RAIZ && document.querySelector(RAIZ)) || document.documentElement }
   new MutationObserver(function (ms) {
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i]
@@ -227,7 +231,7 @@
       else if (m.type === 'attributes') m.attributeName === 'href' ? m.target.nodeName === 'A' && link(m.target) : atributo(m.target, m.attributeName)
       else for (var j = 0; j < m.addedNodes.length; j++) arvore(m.addedNodes[j])
     }
-  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS.concat('href') })
+  }).observe(alvo(), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS.concat('href') })
 
   ;['alert', 'confirm', 'prompt'].forEach(function (f) {
     var o = window[f]
@@ -236,7 +240,7 @@
 
   window.DXT_I18N = {
     /** Traduz o que já está na tela (quando o arquivo é carregado depois da página). */
-    iniciar: function () { arvore(document.documentElement) },
+    iniciar: function () { arvore(alvo()) },
     t: t,
     faltam: faltam,
     carregar: function (dic) {
@@ -254,6 +258,7 @@
       })
       padroes.sort(function (a, b) { return b.peso - a.peso })
       cache.clear()
+      if (RAIZ) arvore(alvo())
     },
   }
   document.documentElement.lang = 'en'
